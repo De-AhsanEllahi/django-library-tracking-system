@@ -46,3 +46,13 @@ class LoanSerializer(serializers.ModelSerializer):
         model = Loan
         fields = ['id', 'book', 'book_id', 'member', 'member_id', 'loan_date', 'return_date', 'is_returned', 'due_date']
         read_only_fields = ['due_date']
+
+
+class TopActiveMemberSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(source='user.username', read_only=True)
+    email = serializers.EmailField(source='user.email', read_only=True)
+    active_loans = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Member
+        fields = ['id', 'username', 'email', 'active_loans']

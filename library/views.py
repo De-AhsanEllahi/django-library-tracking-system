@@ -1,9 +1,10 @@
 from rest_framework import viewsets, status
 from rest_framework.response import Response
 from .models import Author, Book, Member, Loan
-from .serializers import AuthorSerializer, BookSerializer, MemberSerializer, LoanSerializer
+from .serializers import AuthorSerializer, BookSerializer, MemberSerializer, LoanSerializer, TopActiveMemberSerializer
 from rest_framework.decorators import action
 from django.utils import timezone
+from django.db.models import Q, Count
 from .tasks import send_loan_notification
 from datetime import timedelta
 from django.utils import timezone
@@ -54,8 +55,19 @@ class BookViewSet(viewsets.ModelViewSet):
 
 
 class MemberViewSet(viewsets.ModelViewSet):
-    queryset = Member.objects.all()
+    queryset = Member.objects.select_related('user').all()
     serializer_class = MemberSerializer
+    
+    @action(detail=False, methods=['get'], url_path='top-active')
+    def top_active(self, request):
+        queryset = (
+            self.get_queryset()
+            .annotate(active_loans=Count('loans', filter=Q(loans__is_returned=False)))
+            .filter(active_loans__gt=0)
+            .order_by('-active_loans', 'id')[:5]
+        ) 
+        serializer = TopActiveMemberSerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 
 class LoanViewSet(viewsets.ModelViewSet):
