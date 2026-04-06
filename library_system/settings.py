@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from celery.schedules import crontab
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -63,9 +64,18 @@ TEMPLATES = [
 WSGI_APPLICATION = 'library_system.wsgi.application'
 
 # Database
+database_engine = os.getenv('DATABASE_ENGINE', 'django.db.backends.postgresql')
+
+if database_engine == 'dhango.db.backends.sqlite3':
+    DATABASES = {
+        'default': {
+            'ENGINE': database_engine,
+            'NAME': os.getenv('DATABASE_NAME', str(BASE_DIR / 'db.sqlite3')),
+        }
+    }
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.postgresql',
+        'ENGINE': database_engine,
         'NAME': os.getenv('POSTGRES_DB', 'library_db'),
         'USER': os.getenv('POSTGRES_USER', 'library_user'),
         'PASSWORD': os.getenv('POSTGRES_PASSWORD', 'library_password'),
@@ -111,6 +121,13 @@ CELERY_RESULT_BACKEND = os.getenv('CELERY_RESULT_BACKEND', 'redis://redis:6379/0
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
+CELERY_BEAT_SCHEDULE = {
+    'check-overdue-loans-daily': {
+        'task': 'library.tasks.check_overdue_loans',
+        'schedule': crontab(hour=0, minute=0)
+    }
+}
+
 
 # Email Configuration
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'  # For development
