@@ -18,6 +18,9 @@ class BookViewSet(viewsets.ModelViewSet):
     queryset = Book.objects.all()
     serializer_class = BookSerializer
 
+    def get_queryset(self):
+        return Book.objects.selected_related('author').order_by('id')
+    
     @action(detail=True, methods=['post'])
     def loan(self, request, pk=None):
         book = self.get_object()
